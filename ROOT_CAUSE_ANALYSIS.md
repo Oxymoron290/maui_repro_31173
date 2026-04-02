@@ -246,11 +246,97 @@ Register an `OnPreDrawListener` in `OnCreateView()` that:
 **Pros:** Surgically prevents exactly one stale frame.
 **Cons:** Android-specific; adds complexity; may interact poorly with animations.
 
+### Approach E: postponeEnterTransition / startPostponedEnterTransition
+
+Android provides a built-in mechanism for exactly this problem via [`Fragment.postponeEnterTransition()`](https://developer.android.com/guide/fragments/animate). This API was designed for shared element transitions but is applicable here:
+
+1. Call `postponeEnterTransition()` in the Fragment's `onViewCreated()`
+2. Android holds off rendering the fragment until `startPostponedEnterTransition()` is called
+3. Fire `SendAppearing()`, wait for synchronous binding updates, then call `startPostponedEnterTransition()`
+
+```csharp
+public override void OnViewCreated(AView view, Bundle? savedInstanceState)
+{
+    base.OnViewCreated(view, savedInstanceState);
+    PostponeEnterTransition();
+
+    // Fire OnAppearing so bindings update
+    NavigationManager.CurrentPage.SendAppearing();
+
+    // Allow Android to draw now that data is fresh
+    (view.Parent as AView)?.ViewTreeObserver?.AddOnPreDrawListener(
+        new OneShotPreDrawListener(() => StartPostponedEnterTransition()));
+}
+```
+
+**Pros:** Uses an official Android API designed for this class of problem; well-documented; handles edge cases like fragment detachment.
+**Cons:** Still only helps synchronous updates; async data loads would need a timeout or loading placeholder. May interact with MAUI's existing animation system.
+
 ---
 
-## 9. Recommended Next Steps
+## 9. Is This an Android Limitation? Design Rationale
+
+**Yes — this is a known, intentional aspect of Android's Fragment architecture**, not a MAUI bug per se. MAUI inherits this limitation because it uses Android Fragments for page navigation.
+
+### Android's Design Rationale
+
+Android's Fragment lifecycle deliberately separates **view creation** from **interaction readiness**:
+
+1. **`onCreateView()`** — Create and return the view hierarchy (Android draws it immediately)
+2. **`onViewCreated()`** — Configure the view (bind data, set listeners)
+3. **`onStart()`** — Fragment becomes visible
+4. **`onResume()`** — Fragment becomes interactive
+
+This ordering exists for several intentional reasons:
+
+- **Performance:** Views must exist before they can be measured, laid out, and composited. Android's rendering pipeline needs the view hierarchy returned from `onCreateView()` to begin its work. Delaying this would slow down all fragment transitions.
+- **Memory efficiency:** Fragment instances survive on the back stack, but their *views* are destroyed (`onDestroyView()`) to free memory. When returning, `onCreateView()` must recreate the view — but the data state from the previous session may no longer be current.
+- **Modularity:** Separating view creation from data population allows fragments to be reused in different contexts (ViewPager, dialogs, embedded layouts) without coupling the view to a specific data source.
+
+This is explicitly documented in Android's [Fragment lifecycle guide](https://developer.android.com/guide/fragments/lifecycle) and [Saving state with fragments](https://developer.android.com/guide/fragments/saving-state).
+
+### How iOS Avoids This Problem
+
+iOS's `UIViewController` lifecycle has a critical difference:
+
+| iOS | Android |
+|-----|---------|
+| **`viewWillAppear:`** fires *before* the view is drawn | No equivalent — `onCreateView()` returns the view and Android draws it immediately |
+| `viewDidAppear:` fires *after* the view is drawn | `onResume()` fires after the view is interactive |
+
+iOS gives developers `viewWillAppear:` — a hook that fires **before** the view is composited to the screen. This is where iOS developers update their UI so the user never sees stale data. Android has no true equivalent. This fundamental asymmetry is why every cross-platform framework (MAUI, Flutter, React Native) must work around this gap:
+
+- **Flutter** doesn't have a built-in `viewWillAppear` equivalent; community packages like `FocusDetector` and `flutter_page_lifecycle` attempt to emulate it, with timing limitations (events can fire up to 500ms late).
+- **React Native** relies on React Navigation's focus/blur listeners, which also fire after the native view is already visible.
+- **MAUI's `OnAppearing`** maps closest to iOS's `viewDidAppear:` (past tense — page has appeared), not `viewWillAppear:`.
+
+### The Gap MAUI Could Fill
+
+Android does provide escape hatches that native developers use:
+
+1. **`postponeEnterTransition()`** — Officially designed to delay fragment rendering until data is ready ([docs](https://developer.android.com/guide/fragments/animate))
+2. **`ViewTreeObserver.OnPreDrawListener`** — Intercept the draw pass and return `false` to skip a frame ([docs](https://developer.android.com/reference/android/view/ViewTreeObserver.OnPreDrawListener))
+3. **ViewModel + LiveData/StateFlow** — Persist data outside the fragment so it's available immediately in `onCreateView()` without async loading
+
+MAUI doesn't currently use any of these mechanisms. A framework-level fix could leverage `postponeEnterTransition()` or `OnPreDrawListener` to close the gap between Android's view draw and MAUI's `OnAppearing`, without requiring developers to implement platform-specific workarounds.
+
+### Key References
+
+- [Android Fragment Lifecycle (official docs)](https://developer.android.com/guide/fragments/lifecycle)
+- [Saving state with fragments (official docs)](https://developer.android.com/guide/fragments/saving-state)
+- [Navigate between fragments using animations — postponeEnterTransition (official docs)](https://developer.android.com/guide/fragments/animate)
+- [ViewTreeObserver.OnPreDrawListener API reference](https://developer.android.com/reference/android/view/ViewTreeObserver.OnPreDrawListener)
+- [OneShotPreDrawListener source (AndroidX)](https://android.googlesource.com/platform/frameworks/support/+/androidx-1.0-dev/fragment/src/main/java/androidx/fragment/app/OneShotPreDrawListener.java)
+- [Stack Overflow: Fragment popped calls OnViewCreated after PopBackStack](https://stackoverflow.com/questions/66943722/fragment-popped-call-onviewcreated-after-popbackstack)
+- [Stack Overflow: How to know if fragment is recreated after back press](https://stackoverflow.com/questions/79449390/how-to-know-if-fragment-is-recreated-after-back-press-and-popbackstack)
+- [Cross-platform lifecycle mapping challenges (Flutter, React Native)](https://www.codestudy.net/blog/how-to-handle-app-lifecycle-with-flutter-on-android-and-ios/)
+
+---
+
+## 10. Recommended Next Steps
 
 1. **Post this analysis** on dotnet/maui#31173 to inform the discussion
-2. **Prototype Approach A** (alpha clearing) as a proof-of-concept — it requires no API changes and could be tested quickly
-3. **Prototype Approach D** (OnPreDrawListener) to validate whether it works without causing animation glitches
+2. **Prototype Approach E** (`postponeEnterTransition`) as the most promising path — it uses an official Android API designed for this exact class of problem
+3. **Prototype Approach A** (alpha clearing) as a simpler fallback that requires no API changes
 4. **Engage with the MAUI team** on which approach aligns with the framework's architectural direction — a new lifecycle event (Approach B) is the most developer-friendly but requires the most design work
+5. **Investigate whether MAUI could use ViewModel/StateFlow patterns** to ensure data is synchronously available in `onCreateView()`, eliminating the stale window entirely for common cases
