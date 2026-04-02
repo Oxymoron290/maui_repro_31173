@@ -134,6 +134,10 @@ No official workaround exists. Potential mitigations to explore:
 - **Android Emulator:** Pixel 5 API 34
 - **IDE:** Visual Studio 2022 (17.x)
 
+## Verification
+
+This issue has **not** been independently reproduced by others. The only team response is a [question from @PureWeen](https://github.com/dotnet/maui/issues/31173#issuecomment-3212519348) (MAUI team member) asking whether `NavigationPage` (instead of `Shell`) exhibits the same behavior.
+
 ## Additional Notes
 
 - The issue is **Android-specific** — iOS and Windows may not exhibit this behavior.
