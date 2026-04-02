@@ -1,8 +1,11 @@
 # Repro: Stale UI Flash on Android Back-Navigation ([dotnet/maui#31173](https://github.com/dotnet/maui/issues/31173))
 
+> **Status:** ✅ Reproduced on a physical Android device with both **Shell** (`main` branch) and **NavigationPage** ([`try-navigationpage`](https://github.com/Oxymoron290/maui_repro_31173/tree/try-navigationpage) branch).
+> See the [video demonstration](https://youtube.com/shorts/hwdjFvGfgjM?si=Pp2_Le5MSLHB_rW6).
+
 ## Problem Description
 
-When navigating **back** to a page on Android in a .NET MAUI Shell app, the **previously rendered ("stale") UI** is shown for a brief moment before .NET MAUI updates the page with fresh data. This happens because:
+When navigating **back** to a page on Android in a .NET MAUI app, the **previously rendered ("stale") UI** is shown for a brief moment before .NET MAUI updates the page with fresh data. This happens regardless of whether **Shell** or **NavigationPage** is used for navigation. The root cause is:
 
 1. MAUI **reuses existing page instances** (they are cached).
 2. Android **re-renders the cached native view buffer** immediately when the page becomes visible.
@@ -31,9 +34,13 @@ dotnet workload list    # Should include "maui" or "maui-android"
 ### 1. Clone the Repository
 
 ```bash
-git clone <this-repo-url>
-cd 31173
+git clone https://github.com/Oxymoron290/maui_repro_31173.git
+cd maui_repro_31173
 ```
+
+> **Branches:**
+> - `main` — Shell-based navigation (original repro)
+> - [`try-navigationpage`](https://github.com/Oxymoron290/maui_repro_31173/tree/try-navigationpage) — NavigationPage-based navigation (same bug confirmed)
 
 ### 2. Restore Dependencies
 
@@ -124,28 +131,47 @@ No official workaround exists. Potential mitigations to explore:
 
 - **Clear bindings in `OnDisappearing`** — Reset data-bound properties to default/empty values when leaving the page, so the cached frame shows neutral content instead of stale data.
 - **Overlay a loading indicator** — Show a full-screen overlay in `OnDisappearing` that hides the stale content, then remove it after data refreshes in `OnAppearing`.
-- **Use `NavigationPage` instead of `Shell`** — A MAUI team member asked whether `NavigationPage` exhibits the same behavior. Testing with `NavigationPage` may yield different caching behavior.
+- ~~**Use `NavigationPage` instead of `Shell`**~~ — Tested and **confirmed the same behavior occurs with `NavigationPage`**. See the [`try-navigationpage`](https://github.com/Oxymoron290/maui_repro_31173/tree/try-navigationpage) branch.
 
 ## Environment Tested
 
-- **OS:** Windows 11
-- **.NET SDK:** 10.0
-- **MAUI Workload:** Latest
-- **Android Emulator:** Pixel 5 API 34
-- **IDE:** Visual Studio 2022 (17.x)
+| Component | Version |
+|---|---|
+| **OS** | Windows 11 |
+| **.NET SDK** | 10.0.104 |
+| **MAUI Workload** | 10.0.20 (maui-windows, maui-desktop) |
+| **Android Workload** | 36.1.43/10.0.100 |
+| **Workload Version** | 10.0.105 |
+| **IDE** | Visual Studio 2022 (18.3.11505.172) |
+
+### Physical Device
+
+| Property | Value |
+|---|---|
+| **Device** | Motorola Razr Plus 2024 |
+| **Android Version** | 16 (API 36) |
+| **Build ID** | W1UX36H.72-45-10 |
+| **Hardware** | Qualcomm (qcom) |
 
 ## Verification
 
-This issue has **not** been independently reproduced by others. The only team response is a [question from @PureWeen](https://github.com/dotnet/maui/issues/31173#issuecomment-3212519348) (MAUI team member) asking whether `NavigationPage` (instead of `Shell`) exhibits the same behavior.
+✅ **Independently reproduced** on a physical Motorola Razr Plus 2024 (Android 16, API 36) with both Shell and NavigationPage navigation.
+
+- **Video:** [YouTube demonstration](https://youtube.com/shorts/hwdjFvGfgjM?si=Pp2_Le5MSLHB_rW6) showing the stale UI flash with NavigationPage
+- **Shell repro:** [`main` branch](https://github.com/Oxymoron290/maui_repro_31173/tree/main)
+- **NavigationPage repro:** [`try-navigationpage` branch](https://github.com/Oxymoron290/maui_repro_31173/tree/try-navigationpage)
+- [@PureWeen asked](https://github.com/dotnet/maui/issues/31173#issuecomment-3212519348) whether `NavigationPage` exhibits the same behavior — **answer: yes, it does**.
 
 ## Additional Notes
 
 - The issue is **Android-specific** — iOS and Windows may not exhibit this behavior.
-- A MAUI team member asked whether `NavigationPage` (instead of `Shell`) shows the same behavior. This repro uses **Shell** as described in the original issue. You can test with `NavigationPage` by modifying `AppShell` to use `NavigationPage` instead.
+- **NavigationPage does not fix this.** @PureWeen (MAUI team member) asked whether `NavigationPage` shows the same behavior. We tested it and confirmed the stale UI flash occurs identically with both Shell and NavigationPage. This rules out Shell-specific caching as the cause and points to a lower-level issue in how Android's native view buffer interacts with MAUI's lifecycle hooks.
 - The proposed fix in the issue suggests adding a lifecycle hook like `OnBeforeAppearing()` that fires **before** the native view is drawn, or a `NavigationCacheMode` to control page reuse on back-navigation.
 
 ## Related Links
 
 - **Issue:** [dotnet/maui#31173](https://github.com/dotnet/maui/issues/31173)
+- **Video:** [YouTube demonstration](https://youtube.com/shorts/hwdjFvGfgjM?si=Pp2_Le5MSLHB_rW6)
+- **Repro repo:** [Oxymoron290/maui_repro_31173](https://github.com/Oxymoron290/maui_repro_31173)
 - **Type:** Enhancement (`proposal/open`)
 - **Labels:** `platform/android`, `proposal/open`
