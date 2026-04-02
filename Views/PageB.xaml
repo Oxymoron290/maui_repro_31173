@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MauiStaleUiRepro.ViewModels"
+             x:Class="MauiStaleUiRepro.Views.PageB"
+             x:DataType="vm:PageBViewModel"
+             Title="PageB - Modify Data"
+             BackgroundColor="#F3E5F5">
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="20" Padding="30" VerticalOptions="Center">
+
+            <Label Text="📝 PageB — Change Shared Data"
+                   FontSize="28"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center"
+                   HorizontalTextAlignment="Center" />
+
+            <Label Text="Tap the button below to modify the shared data, then navigate back to PageA. On Android, the OLD data will flash briefly before the new data appears."
+                   FontSize="14"
+                   HorizontalOptions="Center"
+                   HorizontalTextAlignment="Center"
+                   TextColor="Gray" />
+
+            <BoxView HeightRequest="2" Color="LightGray" />
+
+            <Frame BackgroundColor="White" Padding="20" CornerRadius="10" HasShadow="True">
+                <VerticalStackLayout Spacing="12">
+
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Label Text="Current Counter:" FontSize="20" />
+                        <Label Text="{Binding CurrentCount}"
+                               FontSize="36"
+                               FontAttributes="Bold"
+                               TextColor="#D32F2F" />
+                    </HorizontalStackLayout>
+
+                    <Label Text="{Binding StatusMessage}"
+                           FontSize="16"
+                           HorizontalTextAlignment="Center"
+                           TextColor="#4A148C" />
+
+                </VerticalStackLayout>
+            </Frame>
+
+            <Button Text="🔄 Increment Counter &amp; Update Data"
+                    Command="{Binding IncrementAndModifyDataCommand}"
+                    FontSize="18"
+                    BackgroundColor="#7B1FA2"
+                    TextColor="White"
+                    CornerRadius="8"
+                    HeightRequest="60"
+                    HorizontalOptions="Fill" />
+
+            <Button Text="← Go Back to PageA"
+                    Command="{Binding GoBackCommand}"
+                    FontSize="18"
+                    BackgroundColor="#455A64"
+                    TextColor="White"
+                    CornerRadius="8"
+                    HeightRequest="60"
+                    HorizontalOptions="Fill" />
+
+            <Label Text="Or use the hardware/software Back button"
+                   FontSize="12"
+                   HorizontalTextAlignment="Center"
+                   TextColor="Gray" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

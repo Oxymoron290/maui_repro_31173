@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MauiStaleUiRepro.ViewModels"
+             x:Class="MauiStaleUiRepro.Views.PageA"
+             x:DataType="vm:PageAViewModel"
+             Title="PageA - Stale UI Repro"
+             BackgroundColor="{Binding BackgroundColorHex}">
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="20" Padding="30">
+
+            <Label Text="🔄 Stale UI Reproduction"
+                   FontSize="28"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center" />
+
+            <Label Text="This page refreshes data in OnAppearing. Navigate to PageB, change the data, then come back. On Android, you'll briefly see the OLD values below before they update."
+                   FontSize="14"
+                   HorizontalOptions="Center"
+                   HorizontalTextAlignment="Center"
+                   TextColor="Gray" />
+
+            <BoxView HeightRequest="2" Color="LightGray" />
+
+            <!-- Data display area — stale values will be visible here -->
+            <Frame BackgroundColor="White" Padding="20" CornerRadius="10" HasShadow="True">
+                <VerticalStackLayout Spacing="12">
+
+                    <Label Text="Current Data (watch for stale values):"
+                           FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="#512BD4" />
+
+                    <HorizontalStackLayout Spacing="8">
+                        <Label Text="Visit Count:" FontSize="18" FontAttributes="Bold" />
+                        <Label Text="{Binding VisitCount}"
+                               FontSize="32"
+                               FontAttributes="Bold"
+                               TextColor="#D32F2F" />
+                    </HorizontalStackLayout>
+
+                    <HorizontalStackLayout Spacing="8">
+                        <Label Text="Last Updated By:" FontSize="16" />
+                        <Label Text="{Binding LastUpdatedBy}"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="#1565C0" />
+                    </HorizontalStackLayout>
+
+                    <HorizontalStackLayout Spacing="8">
+                        <Label Text="Updated At:" FontSize="16" />
+                        <Label Text="{Binding LastUpdatedAt}"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="#2E7D32" />
+                    </HorizontalStackLayout>
+
+                    <Label Text="{Binding Message}"
+                           FontSize="18"
+                           FontAttributes="Italic"
+                           TextColor="#E65100"
+                           HorizontalTextAlignment="Center" />
+
+                </VerticalStackLayout>
+            </Frame>
+
+            <BoxView HeightRequest="2" Color="LightGray" />
+
+            <Button Text="Navigate to PageB →"
+                    Command="{Binding NavigateToPageBCommand}"
+                    FontSize="20"
+                    BackgroundColor="#512BD4"
+                    TextColor="White"
+                    CornerRadius="8"
+                    HeightRequest="60"
+                    HorizontalOptions="Fill" />
+
+            <Label Text="💡 Tip: After changing data on PageB, use the hardware/software Back button to return here and observe the stale UI flash."
+                   FontSize="12"
+                   HorizontalTextAlignment="Center"
+                   TextColor="Gray" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
