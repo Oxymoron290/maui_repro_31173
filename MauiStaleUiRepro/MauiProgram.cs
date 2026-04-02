@@ -20,6 +20,7 @@ public static class MauiProgram
 
 		// Services
 		builder.Services.AddSingleton<SharedDataService>();
+		builder.Services.AddSingleton<INavigationService, NavigationService>();
 
 		// ViewModels
 		builder.Services.AddTransient<PageAViewModel>();

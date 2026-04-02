@@ -1,12 +1,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MauiStaleUiRepro.Services;
+using MauiStaleUiRepro.Views;
 
 namespace MauiStaleUiRepro.ViewModels;
 
 public partial class PageAViewModel : ObservableObject
 {
     private readonly SharedDataService _dataService;
+    private readonly INavigationService _navigationService;
 
     [ObservableProperty]
     private int visitCount;
@@ -23,9 +25,10 @@ public partial class PageAViewModel : ObservableObject
     [ObservableProperty]
     private string backgroundColorHex = "#FFFFFF";
 
-    public PageAViewModel(SharedDataService dataService)
+    public PageAViewModel(SharedDataService dataService, INavigationService navigationService)
     {
         _dataService = dataService;
+        _navigationService = navigationService;
         RefreshData();
     }
 
@@ -54,6 +57,6 @@ public partial class PageAViewModel : ObservableObject
     [RelayCommand]
     private async Task NavigateToPageB()
     {
-        await Shell.Current.GoToAsync("PageB");
+        await _navigationService.PushAsync<PageB>();
     }
 }

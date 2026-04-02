@@ -7,6 +7,7 @@ namespace MauiStaleUiRepro.ViewModels;
 public partial class PageBViewModel : ObservableObject
 {
     private readonly SharedDataService _dataService;
+    private readonly INavigationService _navigationService;
 
     [ObservableProperty]
     private int currentCount;
@@ -14,9 +15,10 @@ public partial class PageBViewModel : ObservableObject
     [ObservableProperty]
     private string statusMessage = "Tap the button to change data, then go back to PageA.";
 
-    public PageBViewModel(SharedDataService dataService)
+    public PageBViewModel(SharedDataService dataService, INavigationService navigationService)
     {
         _dataService = dataService;
+        _navigationService = navigationService;
         CurrentCount = _dataService.VisitCount;
     }
 
@@ -31,6 +33,6 @@ public partial class PageBViewModel : ObservableObject
     [RelayCommand]
     private async Task GoBack()
     {
-        await Shell.Current.GoToAsync("..");
+        await _navigationService.PopAsync();
     }
 }
